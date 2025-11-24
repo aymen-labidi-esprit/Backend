@@ -22,9 +22,13 @@ const userRouter = require('./routes/userRoutes')
 
 
 const app = express()
+const cors = require('cors')
+app.use(cors())
 app.use(express.json())
 app.use('/test', testRouter)
 app.use('/user', userRouter)
+app.use('/scooter', require('./routes/scooter'))
+app.use('/rental', require('./routes/rental'))
 
 app.get('/swagger.json', (req, res) => {
   res.json(swaggerDocument)
