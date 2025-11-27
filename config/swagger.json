@@ -1,92 +1,244 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "API francophone de gestion des utilisateurs",
-    "description": "Documentation Swagger décrivant l'inscription, la connexion avec JWT, la déconnexion, la réinitialisation de mot de passe, le profil, les fonctions administrateur et les anciennes routes de lecture.",
-    "version": "2.0.0"
+    "title": "API de Location de Scooters",
+    "version": "1.1.0",
+    "description": "API pour la gestion des scooters, locations, utilisateurs, avis et fonctionnalités ScootAdmin Pro."
   },
   "servers": [
     {
-      "url": "http://localhost:3000",
+      "url": "http://localhost:3001",
       "description": "Serveur local"
     }
   ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "riskScore": {
+            "type": "string"
+          },
+          "walletBalance": {
+            "type": "number"
+          }
+        }
+      },
+      "Trottinette": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "batteryLevel": {
+            "type": "number"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "Rental": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalPrice": {
+            "type": "number"
+          },
+          "duration": {
+            "type": "number"
+          },
+          "distance": {
+            "type": "number"
+          }
+        }
+      },
+      "Avis": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "integer"
+          },
+          "commentaire": {
+            "type": "string"
+          },
+          "sentiment": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectedApp": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Authentification"
+    },
+    {
+      "name": "Users",
+      "description": "Gestion des utilisateurs"
+    },
+    {
+      "name": "Trottinettes",
+      "description": "Gestion des trottinettes"
+    },
+    {
+      "name": "Rentals",
+      "description": "Opérations de location"
+    },
+    {
+      "name": "Messages",
+      "description": "Messagerie"
+    },
+    {
+      "name": "Avis",
+      "description": "Avis et notes"
+    },
+    {
+      "name": "Apps",
+      "description": "Applications connectées"
+    },
+    {
+      "name": "AdminDashboard",
+      "description": "Analytique Admin"
+    }
+  ],
   "paths": {
-    "/user/inscription": {
+    "/user/register": {
       "post": {
         "tags": [
-          "Authentification"
+          "Auth"
         ],
-        "summary": "Inscrire un utilisateur (alias de /user/adduser)",
+        "summary": "Inscrire un utilisateur",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserCreate"
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Utilisateur créé + jeton JWT",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Email déjà enregistré"
+            "description": "Créé"
           }
         }
       }
     },
-    "/user/connexion": {
+    "/user/login": {
       "post": {
         "tags": [
-          "Authentification"
+          "Auth"
         ],
-        "summary": "Connexion avec email et mot de passe",
+        "summary": "Connexion",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConnexionPayload"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Connexion réussie + jeton JWT",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Mot de passe invalide"
-          },
-          "404": {
-            "description": "Utilisateur introuvable"
+            "description": "Succès"
           }
         }
       }
     },
-    "/user/deconnexion": {
+    "/user/logout": {
       "post": {
         "tags": [
-          "Authentification"
+          "Auth"
         ],
-        "summary": "Déconnexion (ajoute le JWT à une liste noire)",
+        "summary": "Déconnexion",
         "security": [
           {
             "bearerAuth": []
@@ -94,62 +246,57 @@
         ],
         "responses": {
           "200": {
-            "description": "Déconnexion confirmée"
-          },
-          "401": {
-            "description": "Token absent ou invalide"
+            "description": "Déconnecté"
           }
         }
       }
     },
-    "/user/mot-de-passe-oublie": {
+    "/user/verify-email/{token}": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Vérifier l'email",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email vérifié"
+          }
+        }
+      }
+    },
+    "/user/resend-verification": {
       "post": {
         "tags": [
-          "Mot de passe"
+          "Auth"
         ],
-        "summary": "Générer un code de réinitialisation (retourné dans la réponse pour ce projet scolaire)",
+        "summary": "Renvoyer l'email de vérification",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResetRequest"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Code généré"
-          },
-          "404": {
-            "description": "Email inconnu"
-          }
-        }
-      }
-    },
-    "/user/reinitialisation-mot-de-passe": {
-      "post": {
-        "tags": [
-          "Mot de passe"
-        ],
-        "summary": "Confirmer le code et définir un nouveau mot de passe",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetConfirmation"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Mot de passe mis à jour"
-          },
-          "404": {
-            "description": "Code invalide"
+            "description": "Email envoyé"
           }
         }
       }
@@ -157,9 +304,9 @@
     "/user/profil": {
       "get": {
         "tags": [
-          "Profil"
+          "Users"
         ],
-        "summary": "Afficher le profil de l'utilisateur connecté",
+        "summary": "Obtenir le profil utilisateur",
         "security": [
           {
             "bearerAuth": []
@@ -167,153 +314,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Profil renvoyé",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfilResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Token manquant"
-          }
-        }
-      }
-    },
-    "/user/admin/tableau-de-bord": {
-      "get": {
-        "tags": [
-          "Administration"
-        ],
-        "summary": "Obtenir les statistiques et la liste des utilisateurs (JWT administrateur requis) avec pagination",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
-            "description": "Numéro de page (>=1)"
-          },
-          {
-            "name": "taille",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Nombre d'utilisateurs par page (max 50)"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Statistiques + liste paginée",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminDashboard"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Accès non autorisé"
-          }
-        }
-      }
-    },
-    "/user/admin/mot-de-passe/{id}": {
-      "put": {
-        "tags": [
-          "Administration"
-        ],
-        "summary": "Modifier le mot de passe d'un utilisateur (admin)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Identifiant Mongo de l'utilisateur"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPasswordPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Mot de passe changé"
-          },
-          "404": {
-            "description": "Utilisateur introuvable"
-          }
-        }
-      }
-    },
-    "/user/show": {
-      "get": {
-        "tags": [
-          "Historique"
-        ],
-        "summary": "Lister tous les utilisateurs (hérité du projet initial)",
-        "responses": {
-          "200": {
-            "description": "Liste des utilisateurs (mot de passe masqué)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/User"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/user/showbyid/{id}": {
-      "get": {
-        "tags": [
-          "Historique"
-        ],
-        "summary": "Afficher un utilisateur par identifiant Mongo",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Utilisateur trouvé",
+            "description": "Profil utilisateur",
             "content": {
               "application/json": {
                 "schema": {
@@ -321,32 +322,99 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Utilisateur introuvable"
           }
         }
       }
     },
-    "/user/showbyusername/{username}": {
+    "/user/portal": {
       "get": {
         "tags": [
-          "Historique"
+          "Users"
         ],
-        "summary": "Rechercher par nom d'utilisateur",
-        "parameters": [
+        "summary": "Obtenir les données du portail utilisateur",
+        "security": [
           {
-            "name": "username",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "bearerAuth": []
           }
         ],
         "responses": {
           "200": {
-            "description": "Résultats de recherche",
+            "description": "Données du portail"
+          }
+        }
+      }
+    },
+    "/user/motdepasse/demander-reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Demander la réinitialisation du mot de passe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email de réinitialisation envoyé"
+          }
+        }
+      }
+    },
+    "/user/motdepasse/confirmer-reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirmer la réinitialisation du mot de passe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mot de passe réinitialisé"
+          }
+        }
+      }
+    },
+    "/user/list": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lister les utilisateurs (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des utilisateurs",
             "content": {
               "application/json": {
                 "schema": {
@@ -361,12 +429,12 @@
         }
       }
     },
-    "/user/update/{id}": {
-      "put": {
+    "/user/{id}": {
+      "get": {
         "tags": [
-          "Historique"
+          "Users"
         ],
-        "summary": "Mettre à jour un utilisateur (hérité)",
+        "summary": "Obtenir les détails d'un utilisateur (Admin)",
         "parameters": [
           {
             "name": "id",
@@ -377,12 +445,49 @@
             }
           }
         ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Mettre à jour un utilisateur (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserUpdate"
+                "$ref": "#/components/schemas/User"
               }
             }
           }
@@ -390,19 +495,132 @@
         "responses": {
           "200": {
             "description": "Utilisateur mis à jour"
-          },
-          "404": {
-            "description": "Utilisateur introuvable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Supprimer un utilisateur (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Utilisateur supprimé"
           }
         }
       }
     },
-    "/user/delete/{id}": {
-      "delete": {
+    "/user/admin/{id}/motdepasse": {
+      "post": {
         "tags": [
-          "Historique"
+          "Users"
         ],
-        "summary": "Supprimer un utilisateur (hérité)",
+        "summary": "Changer le mot de passe utilisateur (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mot de passe mis à jour"
+          }
+        }
+      }
+    },
+    "/trottinette": {
+      "get": {
+        "tags": [
+          "Trottinettes"
+        ],
+        "summary": "Lister les trottinettes",
+        "responses": {
+          "200": {
+            "description": "Liste des trottinettes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Trottinette"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trottinettes"
+        ],
+        "summary": "Créer une trottinette (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trottinette"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Trottinette créée"
+          }
+        }
+      }
+    },
+    "/trottinette/{id}": {
+      "get": {
+        "tags": [
+          "Trottinettes"
+        ],
+        "summary": "Obtenir une trottinette",
         "parameters": [
           {
             "name": "id",
@@ -415,216 +633,808 @@
         ],
         "responses": {
           "200": {
-            "description": "Suppression confirmée"
-          },
-          "404": {
-            "description": "Utilisateur introuvable"
-          }
-        }
-      }
-    }
-  },
-  "components": {
-    "securitySchemes": {
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "Inscrire ou connecter un utilisateur pour récupérer le jeton."
-      }
-    },
-    "schemas": {
-      "User": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string"
-          },
-          "username": {
-            "type": "string",
-            "description": "Nom d'utilisateur sous la forme 'PrenomNom'"
-          },
-          "email": {
-            "type": "string",
-            "description": "Adresse se terminant par @esprit.tn"
-          },
-          "cin": {
-            "type": "integer",
-            "description": "Numéro CIN"
-          },
-          "role": {
-            "type": "string",
-            "description": "utilisateur ou admin"
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "type": "string"
-          }
-        }
-      },
-      "UserCreate": {
-        "type": "object",
-        "required": [
-          "username",
-          "email",
-          "cin",
-          "password"
-        ],
-        "properties": {
-          "username": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "cin": {
-            "type": "integer"
-          },
-          "password": {
-            "type": "string",
-            "description": "Au moins 6 caractères"
-          },
-          "role": {
-            "type": "string",
-            "description": "Optionnel: utilisateur ou admin"
-          }
-        }
-      },
-      "ConnexionPayload": {
-        "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          }
-        }
-      },
-      "AuthResponse": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          },
-          "token": {
-            "type": "string"
-          },
-          "utilisateur": {
-            "$ref": "#/components/schemas/User"
-          }
-        }
-      },
-      "ProfilResponse": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          },
-          "utilisateur": {
-            "$ref": "#/components/schemas/User"
-          }
-        }
-      },
-      "ResetRequest": {
-        "type": "object",
-        "required": [
-          "email"
-        ],
-        "properties": {
-          "email": {
-            "type": "string"
-          }
-        }
-      },
-      "ResetConfirmation": {
-        "type": "object",
-        "required": [
-          "email",
-          "code",
-          "nouveauMotDePasse"
-        ],
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "nouveauMotDePasse": {
-            "type": "string"
-          }
-        }
-      },
-      "AdminDashboard": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          },
-          "statistiques": {
-            "type": "object",
-            "properties": {
-              "totalUtilisateurs": {
-                "type": "integer"
-              },
-              "totalAdmins": {
-                "type": "integer"
+            "description": "Détails trottinette",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trottinette"
+                }
               }
             }
-          },
-          "pagination": {
-            "type": "object",
-            "properties": {
-              "page": { "type": "integer" },
-              "taille": { "type": "integer" },
-              "totalPages": { "type": "integer" },
-              "totalElements": { "type": "integer" }
-            }
-          },
-          "utilisateurs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/User"
-            }
           }
         }
       },
-      "AdminPasswordPayload": {
-        "type": "object",
-        "required": [
-          "nouveauMotDePasse"
+      "put": {
+        "tags": [
+          "Trottinettes"
         ],
-        "properties": {
-          "nouveauMotDePasse": {
-            "type": "string"
+        "summary": "Mettre à jour une trottinette (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trottinette"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trottinette mise à jour"
           }
         }
       },
-      "UserUpdate": {
-        "type": "object",
-        "properties": {
-          "username": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "cin": {
-            "type": "integer"
-          },
-          "password": {
-            "type": "string",
-            "description": "Sera haché automatiquement"
-          },
-          "role": {
-            "type": "string"
+      "delete": {
+        "tags": [
+          "Trottinettes"
+        ],
+        "summary": "Supprimer une trottinette (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trottinette supprimée"
+          }
+        }
+      }
+    },
+    "/location/start": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Démarrer une location",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trottinetteId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Location démarrée"
+          }
+        }
+      }
+    },
+    "/location/end/{id}": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Terminer une location",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Location terminée"
+          }
+        }
+      }
+    },
+    "/location/my": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Mes locations",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de mes locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Rental"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/location/details/{id}": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Détails d'une location",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails de la location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rental"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/location": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Toutes les locations (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de toutes les locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Rental"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/send": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Envoyer un message",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "receiverId": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message envoyé"
+          }
+        }
+      }
+    },
+    "/messages/threads": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Obtenir les fils de discussion de l'utilisateur",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des fils"
+          }
+        }
+      }
+    },
+    "/messages/threads/{threadId}": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Obtenir les messages d'un fil",
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des messages"
+          }
+        }
+      }
+    },
+    "/messages/read": {
+      "put": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Marquer les messages comme lus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "threadId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Messages marqués comme lus"
+          }
+        }
+      }
+    },
+    "/messages/admin/chats": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Obtenir les sessions de chat Admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessions de chat"
+          }
+        }
+      }
+    },
+    "/messages/admin/chats/{userId}": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Obtenir le chat d'un utilisateur (Admin)",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historique du chat"
+          }
+        }
+      }
+    },
+    "/avis/user/{userId}": {
+      "get": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Obtenir les avis d'un utilisateur",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des avis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Avis"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/avis/user/{userId}/stats": {
+      "get": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Obtenir les statistiques des avis d'un utilisateur",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques des avis"
+          }
+        }
+      }
+    },
+    "/avis": {
+      "post": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Créer ou mettre à jour un avis",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Avis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avis enregistré"
+          }
+        }
+      }
+    },
+    "/avis/{id}/report": {
+      "post": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Signaler un avis",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Avis signalé"
+          }
+        }
+      }
+    },
+    "/avis/{id}/moderate": {
+      "post": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Modérer un avis (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Action effectuée"
+          }
+        }
+      }
+    },
+    "/avis/admin/all": {
+      "get": {
+        "tags": [
+          "Avis"
+        ],
+        "summary": "Obtenir tous les avis (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des avis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Avis"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apps/admin/apps": {
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Lister les applications connectées (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedApp"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Créer une application connectée (Admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectedApp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Application créée"
+          }
+        }
+      }
+    },
+    "/apps/admin/apps/{id}": {
+      "put": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Mettre à jour une application (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectedApp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Application mise à jour"
+          }
+        }
+      }
+    },
+    "/apps/admin/apps/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Révoquer une application (Admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application révoquée"
+          }
+        }
+      }
+    },
+    "/apps/user/apps": {
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Mes applications connectées",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de mes applications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedApp"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apps/user/apps/{appId}/authorize": {
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Autoriser une application",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application autorisée"
+          }
+        }
+      }
+    },
+    "/apps/user/apps/{appId}/revoke": {
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Révoquer l'accès d'une application",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accès révoqué"
+          }
+        }
+      }
+    },
+    "/admin/dashboard/summary": {
+      "get": {
+        "tags": [
+          "AdminDashboard"
+        ],
+        "summary": "Obtenir le résumé du tableau de bord",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques"
+          }
+        }
+      }
+    },
+    "/admin/dashboard/time-series": {
+      "get": {
+        "tags": [
+          "AdminDashboard"
+        ],
+        "summary": "Obtenir les données temporelles",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Données temporelles"
           }
         }
       }

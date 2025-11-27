@@ -1,115 +1,159 @@
-const http = require('http')
-const express = require('express')
-const mongo = require('mongoose')
-const swaggerDocument = require('./config/swagger.json')
+const express = require('express');
+const mongoose = require('mongoose');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+const helmet = require('helmet');
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./config/swagger.json');
+const dbConfig = require('./config/db.json');
 
-const SWAGGER_UI_CSS = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui.css'
-const SWAGGER_UI_BUNDLE = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js'
-const SWAGGER_UI_PRESET = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-standalone-preset.js'
+const { verifierToken } = require('./utilitaires/securite');
+const Message = require('./modeles/modeleMessage');
+const Thread = require('./modeles/modeleDiscussion');
 
-const dbconnection = require('./config/db.json')
+// Routes
+const userRoutes = require('./routes/routesUtilisateurs');
+const trottinetteRoutes = require('./routes/routesTrottinettes');
+const locationRoutes = require('./routes/routesLocalisations');
+const messageRoutes = require('./routes/routesMessages');
+const avisRoutes = require('./routes/routesAvis');
+const appsRoutes = require('./routes/routesApplications');
+const adminDashboardRoutes = require('./routes/routesTableauDeBordAdmin');
+const testRoutes = require('./routes/routesTest');
+const notificationRoutes = require('./routes/routesNotifications');
+const supportRoutes = require('./routes/routesSupport');
 
-mongo.connect(dbconnection.url)
-  .then(() => console.log('database conectée'))
-  .catch(err => {
-    console.error(err);
-  });
-
-
-const testRouter = require('./routes/test')
-const userRouter = require('./routes/userRoutes')
-
-
-
-const app = express()
-const cors = require('cors')
-app.use(cors())
-app.use(express.json())
-app.use('/test', testRouter)
-app.use('/user', userRouter)
-app.use('/scooter', require('./routes/scooter'))
-app.use('/rental', require('./routes/rental'))
-
-app.get('/swagger.json', (req, res) => {
-  res.json(swaggerDocument)
-})
-
-app.get('/docs', (req, res) => {
-  res.send(`<!DOCTYPE html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8"/>
-    <title>Documentation Swagger</title>
-    <link rel="stylesheet" type="text/css" href="${SWAGGER_UI_CSS}"/>
-    <style>
-      body {
-        margin: 0;
-        padding: 0;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="swagger-ui"></div>
-    <script src="${SWAGGER_UI_BUNDLE}"></script>
-    <script src="${SWAGGER_UI_PRESET}"></script>
-    <script>
-      window.onload = () => {
-        const ui = SwaggerUIBundle({
-          url: '/swagger.json',
-          dom_id: '#swagger-ui',
-          presets: [
-            SwaggerUIBundle.presets.apis,
-            SwaggerUIStandalonePreset
-          ],
-          layout: 'BaseLayout',
-          docExpansion: 'list'
-        })
-        window.ui = ui
-      }
-    </script>
-  </body>
-</html>`)
-})
-
-const server = http.createServer(app)
-const { Server } = require("socket.io");
+const app = express();
+const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*", // Allow all origins for simplicity in this project
-    methods: ["GET", "POST"]
+    origin: '*',
+    methods: ['GET', 'POST']
   }
 });
 
-const Message = require('./models/message');
+// Make io globally accessible for notifications
+app.set('io', io);
+global.io = io;
 
+// Middleware
+app.use(helmet());
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://localhost:3001'],
+  credentials: true
+}));
+app.use(express.json());
+
+// Database Connection
+mongoose.connect(dbConfig.url)
+  .then(() => console.log('Connecté à MongoDB'))
+  .catch(err => console.error('Erreur de connexion MongoDB:', err));
+
+// Swagger
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// Routes
+app.use('/user', userRoutes);
+app.use('/trottinette', trottinetteRoutes);
+app.use('/location', locationRoutes);
+app.use('/messages', messageRoutes);
+app.use('/avis', avisRoutes);
+app.use('/apps', appsRoutes);
+app.use('/admin/dashboard', adminDashboardRoutes);
+app.use('/test', testRoutes);
+app.use('/notifications', notificationRoutes);
+app.use('/support', supportRoutes);
+
+// Socket.io Logic
 io.on('connection', (socket) => {
-  console.log('a user connected: ' + socket.id);
+  console.log('Nouveau client connecté:', socket.id);
 
-  socket.on('join', (userId) => {
-    socket.join(userId);
-    console.log(`User ${userId} joined room ${userId}`);
-  });
-
-  socket.on('sendMessage', async (data) => {
-    try {
-      const { sender, receiver, content } = data;
-      const newMessage = new Message({ sender, receiver, content });
-      await newMessage.save();
-
-      // Emit to receiver
-      io.to(receiver).emit('receiveMessage', newMessage);
-      // Emit back to sender for confirmation/update
-      io.to(sender).emit('receiveMessage', newMessage);
-    } catch (error) {
-      console.error('Error sending message:', error);
+  socket.on('auth', (token) => {
+    const user = verifierToken(token);
+    if (user) {
+      socket.user = user;
+      socket.join(user.id);
+      console.log(`Utilisateur authentifié: ${user.username} (${user.id})`);
+    } else {
+      socket.disconnect();
     }
   });
 
+  socket.on('send_message', async (data) => {
+    if (!socket.user) return;
+
+    try {
+      const { receiverId, content } = data;
+
+      if (!content || !content.trim()) return;
+
+      // Find or create thread
+      let thread = await Thread.findOne({
+        participants: { $all: [socket.user.id, receiverId] }
+      });
+
+      if (!thread) {
+        thread = new Thread({
+          participants: [socket.user.id, receiverId]
+        });
+        await thread.save();
+      }
+
+      const newMessage = new Message({
+        sender: socket.user.id,
+        receiver: receiverId,
+        content: content.trim(),
+        thread: thread._id
+      });
+
+      await newMessage.save();
+
+      // Update thread last message
+      thread.lastMessage = newMessage._id;
+      thread.updatedAt = Date.now();
+      await thread.save();
+
+      const messagePayload = {
+        ...newMessage.toObject(),
+        sender: { _id: socket.user.id, username: socket.user.username }
+      };
+
+      // Emit to receiver's room (using their user ID)
+      io.to(receiverId).emit('receive_message', messagePayload);
+      // Emit back to sender (in case they have multiple tabs/devices)
+      socket.emit('receive_message', messagePayload);
+
+    } catch (error) {
+      console.error('Erreur send_message:', error);
+    }
+  });
+
+  socket.on('typing', (data) => {
+    if (!socket.user) return;
+    const { to, isTyping } = data;
+    io.to(to).emit('typing', { from: socket.user.id, isTyping });
+  });
+
   socket.on('disconnect', () => {
-    console.log('user disconnected');
+    console.log('Client déconnecté:', socket.id);
   });
 });
 
-server.listen(3000, () => {
-  console.log("server run on port 3000");
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    statusCode: 500,
+    message: 'Erreur interne du serveur',
+    details: process.env.NODE_ENV === 'development' ? [err.message] : []
+  });
 });
+
+const PORT = process.env.PORT || 3001;
+server.listen(PORT, () => {
+  console.log(`Serveur démarré sur le port ${PORT}`);
+  console.log(`Documentation Swagger: http://localhost:${PORT}/docs`);
+});
+
+module.exports = app;
