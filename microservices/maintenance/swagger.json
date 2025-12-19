@@ -1,0 +1,739 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Microservice Maintenance & Matériel",
+    "version": "1.0.0",
+    "description": "API pour la gestion du matériel et des maintenances (trottinettes électriques)."
+  },
+  "servers": [
+    {
+      "url": "/service/maintenance-service"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Materiel": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "665f0c3e8b2f1a4c12345678"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Batterie 36V"
+          },
+          "type": {
+            "type": "string",
+            "example": "electronique"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "fonctionnel",
+              "defectueux"
+            ]
+          },
+          "quantite": {
+            "type": "integer",
+            "example": 5
+          },
+          "dateAjout": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prix": {
+            "type": "number",
+            "example": 250
+          }
+        },
+        "required": [
+          "nom",
+          "type",
+          "etat",
+          "quantite",
+          "prix"
+        ]
+      },
+      "MaterielCreate": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "fonctionnel",
+              "defectueux"
+            ]
+          },
+          "quantite": {
+            "type": "integer"
+          },
+          "dateAjout": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prix": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nom",
+          "type",
+          "etat",
+          "quantite",
+          "prix"
+        ]
+      },
+      "Maintenance": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "665f0c3e8b2f1a4c98765432"
+          },
+          "materielId": {
+            "type": "string",
+            "example": "665f0c3e8b2f1a4c12345678"
+          },
+          "trottinetteId": {
+            "type": "string",
+            "example": "665f0c3e8b2f1a4c99999999"
+          },
+          "description": {
+            "type": "string"
+          },
+          "niveauPriorite": {
+            "type": "string",
+            "enum": [
+              "critique",
+              "normal"
+            ]
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "en_attente",
+              "en_cours",
+              "repare"
+            ]
+          },
+          "technicien": {
+            "type": "string"
+          },
+          "dateCreation": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateFin": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "materielId",
+          "trottinetteId"
+        ]
+      },
+      "MaintenanceCreate": {
+        "type": "object",
+        "properties": {
+          "materielId": {
+            "type": "string"
+          },
+          "trottinetteId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "niveauPriorite": {
+            "type": "string",
+            "enum": [
+              "critique",
+              "normal"
+            ]
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "en_attente",
+              "en_cours",
+              "repare"
+            ]
+          },
+          "technicien": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "materielId",
+          "trottinetteId"
+        ]
+      },
+      "DiagnosticResult": {
+        "type": "object",
+        "properties": {
+          "confiance": {
+            "type": "string",
+            "example": "élevée"
+          },
+          "descriptionAnalysee": {
+            "type": "string"
+          },
+          "motsClesDetectes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Materiel"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/materiel/addmateriel": {
+      "post": {
+        "summary": "Créer un matériel",
+        "tags": [
+          "Materiel"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterielCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matériel créé"
+          },
+          "400": {
+            "description": "Erreur de validation"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/materiel/show": {
+      "get": {
+        "summary": "Lister tous les matériels",
+        "tags": [
+          "Materiel"
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des matériels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Materiel"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/materiel/showbyid/{id}": {
+      "get": {
+        "summary": "Récupérer un matériel par ID",
+        "tags": [
+          "Materiel"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matériel trouvé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Materiel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Matériel non trouvé"
+          }
+        }
+      }
+    },
+    "/materiel/update/{id}": {
+      "put": {
+        "summary": "Mettre à jour un matériel",
+        "tags": [
+          "Materiel"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterielCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matériel mis à jour"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/materiel/delete/{id}": {
+      "delete": {
+        "summary": "Supprimer un matériel",
+        "tags": [
+          "Materiel"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matériel supprimé"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/materiel/stock/critique": {
+      "get": {
+        "summary": "Lister les matériels en stock critique (quantité <= 2)",
+        "tags": [
+          "Materiel - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Matériels en stock critique",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Materiel"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/materiel/{id}/maintenances": {
+      "get": {
+        "summary": "Historique des maintenances pour un matériel",
+        "tags": [
+          "Materiel - Métiers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des maintenances liées à ce matériel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Maintenance"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/materiel/export/csv": {
+      "get": {
+        "summary": "Exporter tous les matériels en CSV",
+        "tags": [
+          "Materiel - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/addmaintenance": {
+      "post": {
+        "summary": "Créer une maintenance",
+        "description": "Crée une maintenance et décrémente automatiquement le stock du matériel utilisé.",
+        "tags": [
+          "Maintenance"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Maintenance créée"
+          },
+          "400": {
+            "description": "Erreur de validation"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/maintenance/show": {
+      "get": {
+        "summary": "Lister toutes les maintenances",
+        "tags": [
+          "Maintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des maintenances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Maintenance"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/showbyid/{id}": {
+      "get": {
+        "summary": "Récupérer une maintenance par ID",
+        "tags": [
+          "Maintenance"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Maintenance trouvée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Maintenance"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance non trouvée"
+          }
+        }
+      }
+    },
+    "/maintenance/update/{id}": {
+      "put": {
+        "summary": "Mettre à jour une maintenance",
+        "tags": [
+          "Maintenance"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Maintenance mise à jour"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/maintenance/delete/{id}": {
+      "delete": {
+        "summary": "Supprimer une maintenance",
+        "tags": [
+          "Maintenance"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Maintenance supprimée"
+          },
+          "500": {
+            "description": "Erreur serveur"
+          }
+        }
+      }
+    },
+    "/maintenance/alertes/critique": {
+      "get": {
+        "summary": "Lister les maintenances critiques non traitées depuis X heures",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "parameters": [
+          {
+            "name": "heures",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 2
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des maintenances critiques en attente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Maintenance"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/diagnostic": {
+      "post": {
+        "summary": "Diagnostic automatique de panne",
+        "description": "Analyse une description textuelle pour proposer des pièces probables.",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "description"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat du diagnostic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/export/csv": {
+      "get": {
+        "summary": "Exporter toutes les maintenances en CSV",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/stats/globales": {
+      "get": {
+        "summary": "Statistiques globales des maintenances",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques globales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/stats/duree-moyenne": {
+      "get": {
+        "summary": "Durée moyenne de réparation",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Durée moyenne de réparation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/stats/top-materiels": {
+      "get": {
+        "summary": "Top 5 des matériels les plus utilisés en maintenance",
+        "tags": [
+          "Maintenance - Métiers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des matériels les plus utilisés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

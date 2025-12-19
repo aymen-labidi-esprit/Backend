@@ -1,0 +1,339 @@
+# swagger.yaml
+openapi: 3.0.0
+info:
+  title: Microservice Warehouse
+  version: 1.0.0
+  description: API complète pour la gestion des boutiques et des entrepôts de trottinettes, incluant les fonctionnalités CRUD et 5 métiers avancés.
+  contact:
+    name: Support Technique
+    email: support@microservice-trottinette.com
+servers:
+  # Gateway (recommandé) : déjà préfixé par /api
+  - url: /service/warehouse-service/api
+    description: API Gateway (même origine)
+
+paths:
+# ====================================================================
+# A. ROUTES BOUTIQUES
+# ====================================================================
+
+  /boutiques:
+    post:
+      tags:
+        - 1. Boutiques (CRUD)
+      summary: Crée une nouvelle boutique (avec validation des données)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoutiqueCreate'
+      responses:
+        '201':
+          description: Boutique créée avec succès.
+        '400':
+          description: Données invalides (validation Joi ou Mongoose).
+    get:
+      tags:
+        - 1. Boutiques (CRUD)
+      summary: Liste toutes les boutiques
+      responses:
+        '200':
+          description: Liste des boutiques récupérée avec succès.
+
+  /boutiques/{id}:
+    parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+        description: ID de la boutique (MongoDB ObjectId)
+    get:
+      tags:
+        - 1. Boutiques (CRUD)
+      summary: Récupère une boutique par son ID (avec son Warehouse associé si .populate est utilisé)
+      responses:
+        '200':
+          description: Détail de la boutique.
+        '404':
+          description: Boutique non trouvée.
+    put:
+      tags:
+        - 1. Boutiques (CRUD)
+      summary: Met à jour une boutique par son ID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoutiqueUpdate'
+      responses:
+        '200':
+          description: Boutique mise à jour.
+        '404':
+          description: Boutique non trouvée.
+    delete:
+      tags:
+        - 1. Boutiques (CRUD)
+      summary: Supprime une boutique par son ID
+      responses:
+        '200':
+          description: Boutique supprimée.
+        '404':
+          description: Boutique non trouvée.
+
+# --------------------------------------------------------------------
+# A.1. MÉTIERS AVANCÉS - BOUTIQUES
+# --------------------------------------------------------------------
+
+  /boutiques/{id}/auto-associate:
+    post:
+      tags:
+        - 2. Metiers Avances
+      summary: MÉTIER 1 - Association Automatique. Lie la boutique à l'entrepôt le plus proche ayant du stock.
+      parameters:
+        - $ref: '#/components/parameters/BoutiqueId'
+      responses:
+        '200':
+          description: Association réussie.
+        '404':
+          description: Boutique non trouvée ou aucun entrepôt disponible.
+
+  /boutiques/{id}/transfer-stock:
+    post:
+      tags:
+        - 2. Metiers Avances
+      summary: MÉTIER 2 - Transfert Transactionnel. Déplace sécuritairement le stock de l'entrepôt associé vers la boutique.
+      parameters:
+        - $ref: '#/components/parameters/BoutiqueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  description: Quantité de trottinettes à transférer.
+                  example: 20
+      responses:
+        '200':
+          description: Transfert réussi.
+        '400':
+          description: Stock insuffisant ou pas d'entrepôt associé.
+
+  /boutiques/{id}/ai-predict:
+    get:
+      tags:
+        - 2. Metiers Avances
+      summary: MÉTIER 3 - Prédiction AI. Recommande un niveau de stock idéal basé sur la géolocalisation de la boutique.
+      parameters:
+        - $ref: '#/components/parameters/BoutiqueId'
+      responses:
+        '200':
+          description: Prédiction IA reçue.
+
+  /boutiques/{id}/emergency-stock:
+    get:
+      tags:
+        - 2. Metiers Avances
+      summary: MÉTIER 4 - Dépannage Voisin. Trouve les 3 boutiques les plus proches ayant un stock suffisant pour un dépannage urgent.
+      parameters:
+        - $ref: '#/components/parameters/BoutiqueId'
+      responses:
+        '200':
+          description: Liste des boutiques voisines trouvées.
+
+# ====================================================================
+# B. ROUTES WAREHOUSES
+# ====================================================================
+
+  /warehouses:
+    post:
+      tags:
+        - 3. Warehouses (CRUD)
+      summary: Crée un nouvel entrepôt (Warehouse).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseCreate'
+      responses:
+        '201':
+          description: Warehouse créé.
+        '400':
+          description: Capacité dépassée ou données invalides.
+    get:
+      tags:
+        - 3. Warehouses (CRUD)
+      summary: Liste tous les entrepôts.
+      responses:
+        '200':
+          description: Liste des entrepôts.
+
+  /warehouses/{id}:
+    parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+        description: ID du Warehouse (MongoDB ObjectId)
+    get:
+      tags:
+        - 3. Warehouses (CRUD)
+      summary: Récupère un entrepôt par son ID.
+      responses:
+        '200':
+          description: Détail du Warehouse.
+    put:
+      tags:
+        - 3. Warehouses (CRUD)
+      summary: Met à jour un entrepôt.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseUpdate'
+      responses:
+        '200':
+          description: Warehouse mis à jour.
+    delete:
+      tags:
+        - 3. Warehouses (CRUD)
+      summary: Supprime un entrepôt.
+      responses:
+        '200':
+          description: Warehouse supprimé.
+
+# ====================================================================
+# C. ROUTES REPORTS
+# ====================================================================
+
+  /reports/inventory:
+    get:
+      tags:
+        - 2. Metiers Avances
+      summary: MÉTIER 5 - Rapport Global. Génère un rapport agrégé sur le stock et le ratio de remplissage du système entier.
+      responses:
+        '200':
+          description: Rapport d'inventaire agrégé (fillRatio inclus).
+
+# ====================================================================
+# D. COMPONENTS (SCHÉMAS ET RÉFÉRENCES)
+# ====================================================================
+
+components:
+  parameters:
+    BoutiqueId:
+      in: path
+      name: id
+      schema:
+        type: string
+      required: true
+      description: ID de la boutique (MongoDB ObjectId).
+
+  schemas:
+    # --- Schéma GeoJSON pour la localisation ---
+    GeoLocation:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Point]
+          example: Point
+        coordinates:
+          type: array
+          description: [Longitude, Latitude]
+          items:
+            type: number
+            format: double
+          minItems: 2
+          maxItems: 2
+          example: [10.2300, 36.8300]
+      required:
+        - type
+        - coordinates
+
+    # --- Schéma de base pour la création de Boutique ---
+    BoutiqueCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Boutique Lac 2
+        address:
+          type: string
+          example: Les Berges du Lac 2, Tunis
+        location:
+          $ref: '#/components/schemas/GeoLocation'
+        openingHours:
+          type: string
+          example: "09h00 - 19h00"
+        phone:
+          type: string
+          pattern: ^\+216\d{8}$
+          description: Format tunisien strict (+216xxxxxxxx).
+          example: "+21698333444"
+        inventory:
+          type: number
+          default: 0
+          minimum: 0
+          example: 0
+      required:
+        - name
+        - address
+        - location
+        - phone
+        - openingHours
+    
+    # --- Schéma pour la mise à jour (partiel) ---
+    BoutiqueUpdate:
+      allOf:
+        - $ref: '#/components/schemas/BoutiqueCreate'
+        - properties:
+            associatedWarehouse:
+              type: string
+              description: L'ID du warehouse associé (ObjectId).
+              example: "6926e83ddf4e7888efd99c33"
+            
+    # --- Schéma pour la création de Warehouse ---
+    WarehouseCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Warehouse Tunis Principal
+        address:
+          type: string
+          example: Zone Industrielle Charguia 1, Tunis
+        location:
+          $ref: '#/components/schemas/GeoLocation'
+        phone:
+          type: string
+          pattern: ^\+216\d{8}$
+          description: Format tunisien strict (+216xxxxxxxx).
+          example: "+21671555666"
+        maxCapacity:
+          type: number
+          minimum: 1
+          example: 1000
+        inventory:
+          type: number
+          default: 0
+          minimum: 0
+          example: 500
+      required:
+        - name
+        - address
+        - location
+        - phone
+        - maxCapacity
+
+    # --- Schéma pour la mise à jour de Warehouse ---
+    WarehouseUpdate:
+      allOf:
+        - $ref: '#/components/schemas/WarehouseCreate'
+        - properties: {}

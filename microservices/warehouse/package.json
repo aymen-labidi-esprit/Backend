@@ -1,0 +1,24 @@
+{
+  "name": "trottinette-microservice",
+  "version": "1.0.0",
+  "description": "Microservice gestion boutiques et warehouses trottinettes",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "joi": "^17.11.0",
+    "mongoose": "^8.7.1",
+    "pdfkit": "^0.17.2",
+    "socket.io-client": "^4.8.1",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

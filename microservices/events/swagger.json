@@ -1,0 +1,392 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Microservice Events",
+    "version": "1.0.0",
+    "description": "API pour la gestion des événements et des participations."
+  },
+  "servers": [
+    {
+      "url": "/service/events-service",
+      "description": "API Gateway"
+    }
+  ],
+  "tags": [
+    { "name": "Health", "description": "Endpoints de santé" },
+    { "name": "Events", "description": "Gestion des événements" },
+    { "name": "Participation", "description": "Gestion des participations" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Healthcheck",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/event/add": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Créer un évènement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EventCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Event added successfully" },
+          "400": { "description": "Requête invalide" }
+        }
+      }
+    },
+    "/event/show": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Lister tous les évènements",
+        "responses": {
+          "200": {
+            "description": "Liste des évènements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Event" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event/showbyid/{id}": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Récupérer un évènement par id",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Evènement", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+          "404": { "description": "Event not found" }
+        }
+      }
+    },
+    "/event/update/{id}": {
+      "put": {
+        "tags": ["Events"],
+        "summary": "Mettre à jour un évènement",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EventUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Evènement mis à jour", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+          "400": { "description": "Requête invalide" },
+          "404": { "description": "Event not found" }
+        }
+      }
+    },
+    "/event/delete/{id}": {
+      "delete": {
+        "tags": ["Events"],
+        "summary": "Supprimer un évènement",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Event deleted successfully" },
+          "404": { "description": "Event not found" }
+        }
+      }
+    },
+    "/event/open": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Lister les évènements OPEN",
+        "responses": {
+          "200": {
+            "description": "Liste des évènements OPEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Event" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event/{id}/participants": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Lister les participants d'un évènement",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des participants",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Participation" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event/{id}/register": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Inscrire un participant à un évènement (contrôle capacité)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EventRegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Participation added successfully" },
+          "400": { "description": "No more places available for this event / requête invalide" },
+          "404": { "description": "Event not found" }
+        }
+      }
+    },
+    "/event/{id}/stats": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Stats d'un évènement (capacité, inscrits, places restantes)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EventStats" }
+              }
+            }
+          },
+          "404": { "description": "Event not found" }
+        }
+      }
+    },
+    "/participation/add": {
+      "post": {
+        "tags": ["Participation"],
+        "summary": "Créer une participation (CRUD direct)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ParticipationCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Participation added successfully" },
+          "400": { "description": "Requête invalide" }
+        }
+      }
+    },
+    "/participation/show": {
+      "get": {
+        "tags": ["Participation"],
+        "summary": "Lister toutes les participations",
+        "responses": {
+          "200": {
+            "description": "Liste des participations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Participation" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/showbyid/{id}": {
+      "get": {
+        "tags": ["Participation"],
+        "summary": "Récupérer une participation par id",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Participation", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Participation" } } } },
+          "404": { "description": "Participation not found" }
+        }
+      }
+    },
+    "/participation/byevent/{eventId}": {
+      "get": {
+        "tags": ["Participation"],
+        "summary": "Lister les participations d'un évènement",
+        "parameters": [
+          { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des participations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Participation" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/count/{eventId}": {
+      "get": {
+        "tags": ["Participation"],
+        "summary": "Compter les participations d'un évènement",
+        "parameters": [
+          { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compteur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": { "type": "string" },
+                    "count": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/delete/{id}": {
+      "delete": {
+        "tags": ["Participation"],
+        "summary": "Supprimer une participation",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Participation deleted successfully" },
+          "404": { "description": "Participation not found" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Event": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string" },
+          "startDate": { "type": "string", "format": "date-time" },
+          "endDate": { "type": "string", "format": "date-time", "nullable": true },
+          "capacity": { "type": "integer", "default": 0 },
+          "status": { "type": "string", "enum": ["OPEN", "CLOSED", "CANCELLED"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "EventCreate": {
+        "type": "object",
+        "required": ["title", "location", "startDate"],
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string" },
+          "startDate": { "type": "string", "format": "date-time" },
+          "endDate": { "type": "string", "format": "date-time" },
+          "capacity": { "type": "integer" },
+          "status": { "type": "string", "enum": ["OPEN", "CLOSED", "CANCELLED"] }
+        }
+      },
+      "EventUpdate": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string" },
+          "startDate": { "type": "string", "format": "date-time" },
+          "endDate": { "type": "string", "format": "date-time" },
+          "capacity": { "type": "integer" },
+          "status": { "type": "string", "enum": ["OPEN", "CLOSED", "CANCELLED"] }
+        }
+      },
+      "Participation": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "event": { "type": "string", "description": "ID Event (ObjectId)" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string" },
+          "registeredAt": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ParticipationCreate": {
+        "type": "object",
+        "required": ["event", "fullName", "email"],
+        "properties": {
+          "event": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      },
+      "EventRegisterRequest": {
+        "type": "object",
+        "required": ["fullName", "email"],
+        "properties": {
+          "fullName": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      },
+      "EventStats": {
+        "type": "object",
+        "properties": {
+          "eventId": { "type": "string" },
+          "title": { "type": "string" },
+          "capacity": { "type": "integer" },
+          "registeredCount": { "type": "integer" },
+          "remainingPlaces": { "type": "integer", "nullable": true },
+          "isFull": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
